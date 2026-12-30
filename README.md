@@ -27,3 +27,10 @@ Copier `.env.example` vers `.env`, remplir les quatre valeurs, puis `npm install
 - Les événements sont inclus par défaut; « Tout décocher » permet de choisir ceux à inclure. Cette sélection reste locale à la session et n'est pas synchronisée.
 - Ne jamais mettre de clé privée ou de fichier keystore dans le dépôt.
 - Le texte des exercices est une adaptation structurée du cahier fourni, sans ses images ni sa mise en page.
+
+## Mise à jour catégories
+- Publier à nouveau le contenu de `firestore.rules` dans Firebase > Firestore Database > Rules : les catégories personnalisées utilisent la collection `categories`.
+- Les cinq catégories de base sont Finances, Santé, Voyages, Sport et Activités.
+- Les événements antérieurs sans catégorie restent visibles avec l'étiquette « Sans catégorie ».
+- Les catégories personnalisées sont synchronisées dans Firebase. Une catégorie utilisée ne peut être supprimée sans reclasser ses événements.
+- Le filtre du bilan sert à examiner les événements; l'export PDF inclut tous les événements cochés.
