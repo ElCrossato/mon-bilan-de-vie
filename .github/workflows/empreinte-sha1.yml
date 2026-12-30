@@ -1,0 +1,57 @@
+name: Afficher empreinte SHA-1 Android
+
+on:
+  workflow_dispatch:
+
+jobs:
+  empreinte:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Installer Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Diagnostiquer la cle et afficher les empreintes
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo 'ERREUR : secret Base64 ou mot de passe absent.'
+            exit 1
+          fi
+          umask 077
+          KEYSTORE="$(mktemp)"
+          LOG="$(mktemp)"
+          trap 'rm -f "$KEYSTORE" "$LOG"' EXIT
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE"; then
+            echo 'ERREUR : le secret ne contient pas du Base64 valide.'
+            exit 1
+          fi
+          if [ ! -s "$KEYSTORE" ]; then
+            echo 'ERREUR : la cle decodee est vide.'
+            exit 1
+          fi
+          if keytool -list -v -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias cpc-depenses > "$LOG" 2>&1; then
+            echo 'Cle et alias reconnus. Empreintes :'
+            if ! grep -E 'SHA1:|SHA256:' "$LOG"; then
+              echo 'Aucune empreinte SHA trouvee dans la sortie keytool.'
+              exit 1
+            fi
+          else
+            echo 'ERREUR : keytool ne peut pas lire la cle ou l alias.'
+            if grep -qiE 'password was incorrect|password was incorrect|keystore password was incorrect|password verification failed|tampered with' "$LOG"; then
+              echo 'Cause probable : mot de passe du magasin incorrect.'
+            elif grep -qiE 'alias <cpc-depenses> does not exist|alias.*does not exist' "$LOG"; then
+              echo 'Cause probable : alias cpc-depenses introuvable.'
+            elif grep -qiE 'invalid keystore format|unrecognized keystore format|keystore file does not exist|toDerInputStream' "$LOG"; then
+              echo 'Cause probable : fichier non reconnu comme magasin de cles.'
+            else
+              echo 'Cause non determinee. Verifier localement le fichier JKS et son mot de passe.'
+            fi
+            exit 1
+          fi
