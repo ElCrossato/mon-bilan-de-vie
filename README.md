@@ -1,36 +1,27 @@
-# Mon Bilan de Vie
+# Mon Bilan de Vie · version 2
 
-Application React + Firebase, avec journal d'événements, filtres, étoiles, bilan annuel et export PDF via impression du navigateur.
+## Ce qui change
+- Calendrier mensuel avec pastilles et légende de couleurs, navigation et retour à aujourd'hui.
+- ⚙️ Paramètres : ajouter, modifier, supprimer et colorer les catégories, y compris les catégories initiales.
+- Étoiles cliquables et modifiables à tout moment.
+- Préparation du bilan, événements épinglés, liens avec les questions, suivi de progression.
+- Sauvegarde automatique des réponses dans Firestore après 700 ms sans frappe.
+- Rapport PDF via aperçu imprimable : cases indépendantes pour réponses, événements sélectionnés, événements épinglés et étoiles.
+
+## Installation sur le dépôt GitHub existant
+1. Faire une copie du dépôt avant toute modification.
+2. Remplacer les fichiers du dépôt avec le contenu du ZIP, en conservant les quatre secrets `VITE_FIREBASE_*` déjà configurés. Le projet garde les chemins `users/{uid}/events` et `users/{uid}/answers` existants.
+3. Dans Firebase Console > Firestore Database > Rules, remplacer les règles par `firestore.rules` et cliquer **Publish**. La collection `categories` et la collection `bilanMeta` sont autorisées pour le compte Google unique.
+4. Dans GitHub > Actions, vérifier le workflow **Publier le site** et attendre un résultat vert.
+5. Tester la connexion, le calendrier, une catégorie, une réponse au bilan et le PDF.
 
 ## Firebase
-1. Créer un projet sur https://console.firebase.google.com/.
-2. Ajouter une application Web dans les paramètres du projet et relever `apiKey`, `authDomain`, `projectId`, `appId`.
-3. Dans Authentication > Sign-in method, activer Google. Dans Settings > Authorized domains, ajouter le domaine GitHub Pages `elcrossato.github.io` (ou votre domaine réel).
-4. Créer Firestore Database, puis copier le contenu de `firestore.rules` dans Firestore > Rules et publier. Les règles n'autorisent que le compte Google indiqué.
+La connexion est réservée à `surfr1982@gmail.com`. Les quatre secrets du dépôt doivent exister : `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`. Le domaine GitHub Pages doit rester autorisé dans Firebase Authentication > Settings > Authorized domains.
 
-## GitHub
-1. Créer un dépôt `mon-bilan-de-vie` et y téléverser **tout le contenu** de ce ZIP, y compris `.github`.
-2. Settings > Secrets and variables > Actions > New repository secret : créer les 4 secrets `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` avec les valeurs Firebase.
-3. Settings > Pages > Build and deployment > Source : **GitHub Actions**.
-4. Actions > Publier le site > Run workflow (ou pousser un commit).
-5. Ouvrir l'adresse GitHub Pages indiquée par le workflow. Le `base` Vite est relatif pour fonctionner dans un sous-dossier GitHub Pages.
-
-## Android
-Actions > APK Android de test > Run workflow. Télécharger l'artefact `mon-bilan-de-vie-debug-apk` puis installer l'APK de test. **Attention** : la connexion Google par popup peut ne pas fonctionner dans la WebView Capacitor Android. Pour une connexion native fiable, une intégration Google Sign-In native et ses identifiants OAuth Android doivent être ajoutés avant usage réel. Cet APK est donc une version de test, pas une version Android validée. Ne pas diffuser ni utiliser comme APK définitif. Une signature de production permanente est aussi nécessaire pour les mises à jour.
-
-## Développement local
-Copier `.env.example` vers `.env`, remplir les quatre valeurs, puis `npm install` et `npm run dev`.
-
-## Notes
-- Les réponses sont sauvegardées en quittant un champ, les événements en cliquant Enregistrer.
-- Pour un PDF, utiliser le bouton d'aperçu puis « Imprimer / Enregistrer en PDF ».
-- Les événements sont inclus par défaut; « Tout décocher » permet de choisir ceux à inclure. Cette sélection reste locale à la session et n'est pas synchronisée.
-- Ne jamais mettre de clé privée ou de fichier keystore dans le dépôt.
-- Le texte des exercices est une adaptation structurée du cahier fourni, sans ses images ni sa mise en page.
-
-## Mise à jour catégories
-- Publier à nouveau le contenu de `firestore.rules` dans Firebase > Firestore Database > Rules : les catégories personnalisées utilisent la collection `categories`.
-- Les cinq catégories de base sont Finances, Santé, Voyages, Sport et Activités.
-- Les événements antérieurs sans catégorie restent visibles avec l'étiquette « Sans catégorie ».
-- Les catégories personnalisées sont synchronisées dans Firebase. Une catégorie utilisée ne peut être supprimée sans reclasser ses événements.
-- Le filtre du bilan sert à examiner les événements; l'export PDF inclut tous les événements cochés.
+## Notes et limites
+- Les événements et réponses existants restent dans leurs collections. Les champs ajoutés (`pinned`, `included`, `links`, `topic`) sont facultatifs pour les anciens événements.
+- Lorsqu'une catégorie utilisée est supprimée, ses événements sont transférés vers une catégorie existante choisie par l'utilisateur.
+- L'aperçu PDF utilise la fonction d'impression du navigateur : choisir « Enregistrer en PDF ».
+- Les événements épinglés peuvent apparaître deux fois si les deux cases « événements sélectionnés » et « événements mis en évidence » sont cochées, dans deux sections distinctes.
+- L'APK Android produit par le workflow est une version de test. L'authentification Google native sous Capacitor nécessite une intégration complémentaire; le Web est la plateforme à tester d'abord.
+- Les modifications sont préparées mais doivent être vérifiées sur votre environnement GitHub/Firebase avant un usage quotidien.
