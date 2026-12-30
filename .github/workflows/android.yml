@@ -1,4 +1,4 @@
-name: APK Android de test
+name: APK Android signe - Mon Bilan de Vie
 on:
   workflow_dispatch:
 permissions:
@@ -18,30 +18,89 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # Ubuntu GitHub runner already includes Android SDK.
-      # Avoid setup-android update, which failed on sdkmanager "tools".
-      - name: Verifier le SDK Android
-        run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          test -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-      - run: npm install
-      - run: npm run build
+      - name: Verifier Android SDK
+        run: test -d "$ANDROID_HOME"
+      - name: Installer dependances
+        run: npm install
+      - name: Compiler Web
+        run: npm run build
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
-      - run: npx cap add android && npx cap sync android
-      - name: Installer l'icone personnalisee
+      - name: Generer Android et synchroniser plugin
+        run: npx cap add android && npx cap sync android
+      - name: Installer configuration Firebase Android
+        run: |
+          test -f google-services.json
+          python3 -m json.tool google-services.json > /dev/null
+          cp google-services.json android/app/google-services.json
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          root=Path('android/build.gradle')
+          text=root.read_text()
+          dep="classpath 'com.google.gms:google-services:4.4.2'"
+          if dep not in text:
+              text=text.replace('dependencies {', 'dependencies {\n        '+dep,1)
+          root.write_text(text)
+          app=Path('android/app/build.gradle')
+          text=app.read_text()
+          plugin="apply plugin: 'com.google.gms.google-services'"
+          if plugin not in text:
+              text+='\n'+plugin+'\n'
+          app.write_text(text)
+          vars=Path('android/variables.gradle')
+          text=vars.read_text()
+          if 'rgcfaIncludeGoogle' not in text:
+              text+='\next.rgcfaIncludeGoogle = true\n'
+          vars.write_text(text)
+          PYTHON
+      - name: Installer icone personnalisee
         run: |
           for folder in assets/android/mipmap-*; do
+            test -f "$folder/ic_launcher.png"
             density="${folder##*/}"
+            mkdir -p "android/app/src/main/res/$density"
             cp "$folder/ic_launcher.png" "android/app/src/main/res/$density/ic_launcher.png"
             cp "$folder/ic_launcher_round.png" "android/app/src/main/res/$density/ic_launcher_round.png"
             cp "$folder/ic_launcher_foreground.png" "android/app/src/main/res/$density/ic_launcher_foreground.png"
           done
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Restaurer cle de signature
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > android/signing.jks
+          keytool -list -keystore android/signing.jks -storepass:env ANDROID_KEYSTORE_PASSWORD -alias cpc-depenses > /dev/null
+      - name: Compiler APK release
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleRelease
+      - name: Signer et verifier APK
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$STORE_PASSWORD"
+          test -n "$KEY_PASSWORD"
+          APK_UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$APK_UNSIGNED"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$APK_UNSIGNED" android/app-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks android/signing.jks \
+            --ks-key-alias cpc-depenses \
+            --ks-pass env:STORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --out android/Mon-Bilan-de-Vie.apk android/app-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose android/Mon-Bilan-de-Vie.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: mon-bilan-de-vie-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Mon-Bilan-de-Vie-APK-signe
+          path: android/Mon-Bilan-de-Vie.apk
+          if-no-files-found: error
