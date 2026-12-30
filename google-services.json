@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "598171971433",
+    "project_id": "mon-bilan-de-vie",
+    "storage_bucket": "mon-bilan-de-vie.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:598171971433:android:67df8ca042fa56a06717f8",
+        "android_client_info": {
+          "package_name": "com.elcrossato.monbilandevie"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "598171971433-m5cp3t764q0ervjhpu0khomnain7nsfe.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.elcrossato.monbilandevie",
+            "certificate_hash": "a59bb33e89dfd5774f7ff2cab4a3ebfe2bb13139"
+          }
+        },
+        {
+          "client_id": "598171971433-imtf9f025jv69gmb6l7htp6dcj2jngln.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDFFl07fWQUsW_JWBqrJZ85c9f0IQgMHwY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "598171971433-imtf9f025jv69gmb6l7htp6dcj2jngln.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
