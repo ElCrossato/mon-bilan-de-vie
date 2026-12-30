@@ -6,6 +6,9 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,7 +18,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      # Ubuntu GitHub runner already includes Android SDK.
+      # Avoid setup-android update, which failed on sdkmanager "tools".
+      - name: Verifier le SDK Android
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          test -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"
       - run: npm install
       - run: npm run build
         env:
